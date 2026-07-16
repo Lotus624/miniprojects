@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Prompt Station</title>
+
+<!-- Google Fonts: Inter (nội dung) + Space Grotesk (tiêu đề) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+<!-- Remix Icon -->
+<link href="https://cdn.jsdelivr.net/npm/remixicon/fonts/remixicon.css" rel="stylesheet">
+
+<style>
+/* ============================================================
+   BÀI TẬP 2 (phần CSS): Biến root cho Light/Dark Mode
+   - Bảng màu chủ đạo: cam đậm #ea580c → hổ phách #f59e0b
+   - Chuyển đổi mượt mà nhờ transition 0.3s
+   ============================================================ */
+:root {
+  /* Nền tổng thể: sáng, có mảng gradient cam/hổ phách mờ */
+  --page-bg:
+      radial-gradient(circle at top left,  rgba(249,115,22,0.16), transparent 26%),
+      radial-gradient(circle at bottom right, rgba(245,158,11,0.15), transparent 30%),
+      linear-gradient(135deg, #fffbf5, #fff7ed, #fefce8);
+
+  --text-color:  #0f172a;
+  --text-muted:  #64748b;
+
+  --card-bg:     rgba(255, 255, 255, 0.78);
+  --card-border: rgba(226, 232, 240, 0.8);
+  --card-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+
+  --input-bg:     #ffffff;
+  --input-border: #e2e8f0;
+
+  --accent-1: #ea580c;   /* cam đậm */
+  --accent-2: #f59e0b;   /* hổ phách */
+  --accent-grad: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  --accent-shadow: 0 10px 22px rgba(234, 88, 12, 0.25);
+  --accent-soft: rgba(249, 115, 22, 0.1);
+
+  --danger: #ef4444;
+  --success: #10b981;
+}
+
+/* Khi body có class .dark-theme → ghi đè toàn bộ biến */
+body.dark-theme {
+  --page-bg:
+      radial-gradient(circle at top left,  rgba(249,115,22,0.12), transparent 28%),
+      radial-gradient(circle at bottom right, rgba(245,158,11,0.1), transparent 32%),
+      linear-gradient(135deg, #16100a, #1f150c, #191009);
+
+  --text-color:  #f5ede4;
+  --text-muted:  #a89a8a;
+
+  --card-bg:     rgba(38, 26, 16, 0.72);
+  --card-border: rgba(120, 90, 60, 0.4);
+  --card-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+
+  --input-bg:     rgba(22, 15, 9, 0.85);
+  --input-border: #4a3826;
+
+  --accent-1: #fb923c;
+  --accent-2: #fbbf24;
+  --accent-shadow: 0 10px 24px rgba(251, 146, 60, 0.3);
+  --accent-soft: rgba(251, 146, 60, 0.14);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+  background: var(--page-bg);
+  background-attachment: fixed;
+  color: var(--text-color);
+  transition: color 0.3s ease;
+  overflow-x: hidden;
+}
+
+/* ============================================================
+   NAVBAR — thanh điều hướng kính mờ dính trên cùng
+   Chứa logo + nút đổi giao diện (BÀI TẬP 2)
+   ============================================================ */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 999;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 32px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.logo { display: flex; align-items: center; gap: 14px; }
+
+.logo-icon {
+  width: 46px;
+  height: 46px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 14px;
+  background: var(--accent-grad);
+  color: #fff;
+  font-size: 24px;
+  box-shadow: var(--accent-shadow);
+}
+
+.logo-text h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  background: var(--accent-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.logo-text span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Nút đổi giao diện (BÀI TẬP 2) */
+#theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  background: var(--input-bg);
+  color: var(--text-color);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+#theme-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-1);
+  box-shadow: 0 8px 18px rgba(234, 88, 12, 0.15);
+  color: var(--accent-1);
+}
+
+/* ============================================================
+   HERO — dải giới thiệu ngắn phía trên workspace
+   ============================================================ */
+.hero { text-align: center; padding: 54px 24px 38px; }
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--card-border);
+  color: var(--accent-1);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  margin-bottom: 18px;
+}
+
+.hero h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(1.9rem, 4.5vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -1.5px;
+  line-height: 1.12;
+}
+.hero h2 .grad {
+  background: var(--accent-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero p {
+  max-width: 560px;
+  margin: 14px auto 0;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   LAYOUT WORKSPACE: Sidebar trái + Main Dashboard phải
+   ============================================================ */
+.app {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px 70px;
+  align-items: start;
+}
+
+/* Thẻ card kính mờ dùng chung */
+.card {
+  background: var(--card-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--card-border);
+  border-radius: 22px;
+  box-shadow: var(--card-shadow);
+  padding: 26px;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+/* Tiêu đề khối: ô icon gradient + tên + mô tả */
+.card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+
+.card-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 13px;
+  background: var(--accent-grad);
+  color: #fff;
+  font-size: 21px;
+  box-shadow: var(--accent-shadow);
+}
+
+.card-head h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.card-head p { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+/* Input & textarea dùng chung */
+input[type="text"], textarea {
+  width: 100%;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--text-color);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 0.92rem;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s, background 0.3s;
+}
+input[type="text"]::placeholder, textarea::placeholder { color: var(--text-muted); }
+input[type="text"]:focus, textarea:focus {
+  border-color: var(--accent-1);
+  box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.14);
+}
+
+/* Nút hành động chính: gradient xanh → tím */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 14px;
+  padding: 12px 20px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  background: var(--accent-grad);
+  box-shadow: var(--accent-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(234, 88, 12, 0.32);
+}
+.btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+.btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+/* ============================================================
+   SIDEBAR — BÀI TẬP 3: Quản lý Prompt mẫu
+   ============================================================ */
+.sidebar { position: sticky; top: 96px; }
+
+.add-row { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+
+#prompt-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+#prompt-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease,
+              box-shadow 0.2s ease, background 0.3s ease;
+}
+#prompt-list li i {
+  color: var(--accent-1);
+  font-size: 17px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+#prompt-list li:hover {
+  transform: translateX(5px);
+  border-color: var(--accent-1);
+  box-shadow: 0 8px 18px rgba(234, 88, 12, 0.14);
+}
+#prompt-list li:hover i { transform: scale(1.15); color: var(--accent-2); }
+
+.hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.hint i { color: var(--accent-1); font-size: 15px; margin-top: 1px; }
+
+/* Bộ đếm số lượng mẫu trên tiêu đề sidebar */
+.count-pill {
+  margin-left: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-1);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ============================================================
+   MAIN DASHBOARD
+   ============================================================ */
+.main { display: flex; flex-direction: column; gap: 24px; }
+
+/* ---------- BÀI TẬP 1: ô soạn thảo + bộ đếm ký tự ---------- */
+.editor-wrap { position: relative; }
+
+#prompt-input {
+  min-height: 230px;
+  resize: vertical;
+  line-height: 1.7;
+  padding-bottom: 46px; /* chừa chỗ cho bộ đếm góc dưới */
+}
+
+#char-count {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--card-border);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  user-select: none;
+  transition: color 0.25s, background 0.25s, border-color 0.25s;
+}
+
+/* Trạng thái cảnh báo > 200 ký tự (tương đương text-red-500) */
+#char-count.text-red-500 {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.35);
+  animation: shake 0.35s ease;
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+/* Thanh tiến trình dung lượng ký tự (0 → 200) */
+.progress-track {
+  margin-top: 14px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--input-border);
+  overflow: hidden;
+}
+#char-progress {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent-grad);
+  transition: width 0.2s ease, background 0.25s ease;
+}
+#char-progress.over { background: linear-gradient(135deg, var(--danger), #dc2626); }
+
+.editor-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.editor-meta span { display: inline-flex; align-items: center; gap: 5px; }
+.editor-meta i { color: var(--accent-1); font-size: 14px; }
+
+/* ---------- BÀI TẬP 4: AI Tag Extractor ---------- */
+.tag-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+.tag-row input { flex: 1; min-width: 220px; }
+
+#tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 58px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--input-border);
+  transition: border-color 0.3s;
+}
+
+/* Trạng thái rỗng: lời mời hành động */
+.empty-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.empty-state i { font-size: 17px; color: var(--accent-1); }
+
+.tag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+  animation: pop-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.5) translateY(6px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Icon loader xoay tròn khi nút đang ở trạng thái xử lý */
+.spin {
+  display: inline-block;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 26px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--card-border);
+}
+footer i { color: var(--accent-1); font-size: 15px; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { position: static; }
+  .navbar { padding: 12px 18px; }
+  .hero { padding: 40px 20px 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     NAVBAR: Logo + Nút đổi giao diện (BÀI TẬP 2)
+     ══════════════════════════════════════════════ -->
+<header class="navbar">
+  <div class="logo">
+    <div class="logo-icon"><i class="ri-cpu-line"></i></div>
+    <div class="logo-text">
+      <h1>AI Prompt Station</h1>
+      <span>JavaScript Frontend Workspace</span>
+    </div>
+  </div>
+
+  <button id="theme-btn">
+    <i class="ri-moon-line"></i>
+    Chế độ tối
+  </button>
+</header>
+
+<!-- ══════════════════════════════════════════════
+     HERO: giới thiệu ngắn
+     ══════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-badge">
+    <i class="ri-fire-line"></i>
+    Modern Frontend JavaScript Practice
+  </div>
+  <h2>Soạn thảo &amp; quản lý <br><span class="grad">Prompt AI chuyên nghiệp</span></h2>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     WORKSPACE: Sidebar + Main Dashboard
+     ══════════════════════════════════════════════ -->
+<div class="app">
+
+  <!-- ───────── SIDEBAR — BÀI TẬP 3: Quản lý Prompt mẫu ───────── -->
+  <aside class="sidebar card">
+    <div class="card-head">
+      <div class="card-icon"><i class="ri-folder-3-line"></i></div>
+      <div>
+        <h3>Prompt mẫu</h3>
+        <p>Thư viện câu lệnh tái sử dụng</p>
+      </div>
+      <span class="count-pill" id="prompt-count">0</span>
+    </div>
+
+    <div class="add-row">
+      <input type="text" id="new-prompt-input" placeholder="Nhập prompt mới...">
+      <button id="add-btn" class="btn-primary">
+        <i class="ri-add-line"></i> Thêm mẫu
+      </button>
+    </div>
+
+    <ul id="prompt-list"></ul>
+
+    <div class="hint">
+      <i class="ri-lightbulb-flash-line"></i>
+      <span>Nhấn vào một mẫu bất kỳ để điền nhanh nội dung vào ô soạn thảo bên phải.</span>
+    </div>
+  </aside>
+
+  <!-- ───────── MAIN DASHBOARD ───────── -->
+  <main class="main">
+
+    <!-- BÀI TẬP 1: Textarea + bộ đếm ký tự real-time -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-icon"><i class="ri-quill-pen-line"></i></div>
+        <div>
+          <h3>Soạn thảo Prompt</h3>
+          <p>Bộ đếm ký tự cập nhật theo thời gian thực</p>
+        </div>
+      </div>
+
+      <div class="editor-wrap">
+        <textarea id="prompt-input" placeholder="Nhập prompt của bạn tại đây..."></textarea>
+        <span id="char-count"><i class="ri-text"></i>0</span>
+      </div>
+
+      <!-- Thanh tiến trình trực quan hóa giới hạn 200 ký tự -->
+      <div class="progress-track"><div id="char-progress"></div></div>
+      <div class="editor-meta">
+        <span><i class="ri-information-line"></i> Độ dài khuyến nghị: tối đa 200 ký tự</span>
+        <span><i class="ri-alarm-warning-line"></i> Vượt ngưỡng sẽ có cảnh báo đỏ + rung</span>
+      </div>
+    </section>
+
+    <!-- BÀI TẬP 4: AI Tag Extractor -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-icon"><i class="ri-price-tag-3-line"></i></div>
+        <div>
+          <h3>AI Tag Extractor</h3>
+          <p>Tách từ khóa bằng split() · map() · filter() · async/await</p>
+        </div>
+      </div>
+
+      <div class="tag-row">
+        <input type="text" id="raw-tags" placeholder="vd: chatgpt, marketing , code review,, seo">
+        <button id="process-tags-btn" class="btn-primary">
+          <i class="ri-sparkling-2-line"></i> Phân Tích Thẻ Tag
+        </button>
+      </div>
+
+      <div id="tags-container">
+        <div class="empty-state">
+          <i class="ri-price-tag-3-line"></i>
+          Chưa có thẻ tag nào — nhập từ khóa ngăn cách bằng dấu phẩy rồi nhấn "Phân Tích Thẻ Tag".
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <i class="ri-code-s-slash-line"></i>
+  © 2026 AI Prompt Station — Frontend Development Practice
+  <i class="ri-fire-fill"></i>
+</footer>
+
+<script>
+/* ================================================================
+   🏋️ BÀI TẬP 1: BỘ ĐẾM KÝ TỰ PROMPT
+   - Lắng nghe sự kiện 'input' trên textarea
+   - Cập nhật số ký tự real-time + thanh tiến trình
+   - Nếu > 200 ký tự: thêm class cảnh báo màu đỏ + hiệu ứng rung
+   ================================================================ */
+const promptInput  = document.getElementById('prompt-input');
+const charCount    = document.getElementById('char-count');
+const charProgress = document.getElementById('char-progress');
+
+const CHAR_LIMIT = 200; // ngưỡng cảnh báo
+
+// Hàm cập nhật bộ đếm (tách riêng để Bài tập 3 gọi lại được
+// khi tự động điền nội dung vào textarea)
+function updateCharCount() {
+  const length = promptInput.value.length;
+
+  // Cập nhật số + giữ lại icon bên trong badge
+  charCount.innerHTML = '<i class="ri-text"></i>' + length;
+
+  // Thanh tiến trình: quy đổi độ dài về % (chặn trần 100%)
+  const percent = Math.min((length / CHAR_LIMIT) * 100, 100);
+  charProgress.style.width = percent + '%';
+
+  if (length > CHAR_LIMIT) {
+    charCount.classList.add('text-red-500');
+    charProgress.classList.add('over');   // đổi màu thanh sang cam/đỏ
+  } else {
+    charCount.classList.remove('text-red-500');
+    charProgress.classList.remove('over');
+  }
+}
+
+promptInput.addEventListener('input', updateCharCount);
+
+
+/* ================================================================
+   🏋️ BÀI TẬP 2: ĐỔI GIAO DIỆN (DARK / LIGHT MODE)
+   - Toggle class 'dark-theme' trên <body>
+   - CSS root variables đảm nhiệm việc đổi màu mượt mà (0.3s)
+   - Cập nhật icon + text của nút theo trạng thái hiện tại
+   ================================================================ */
+const themeBtn = document.getElementById('theme-btn');
+
+themeBtn.addEventListener('click', () => {
+  // toggle trả về true nếu class vừa được THÊM vào
+  const isDark = document.body.classList.toggle('dark-theme');
+
+  // Đang tối → nút mời chuyển sang sáng, và ngược lại
+  themeBtn.innerHTML = isDark
+    ? '<i class="ri-sun-line"></i> Chế độ sáng'
+    : '<i class="ri-moon-line"></i> Chế độ tối';
+});
+
+
+/* ================================================================
+   🏋️ BÀI TẬP 3: QUẢN LÝ DANH SÁCH PROMPT MẪU (CRUD)
+   - Mảng dữ liệu gốc myPrompts
+   - renderList(): xóa nội dung cũ → duyệt forEach → tạo <li>
+   - Click "Thêm mẫu": push vào mảng → render lại → xóa trắng input
+   - ĐỘC ĐÁO: click vào <li> → tự động điền nội dung vào textarea
+   ================================================================ */
+const myPrompts      = ["Prompt viết Email", "Prompt sửa code"];
+const newPromptInput = document.getElementById('new-prompt-input');
+const addBtn         = document.getElementById('add-btn');
+const promptList     = document.getElementById('prompt-list');
+const promptCountEl  = document.getElementById('prompt-count');
+
+// Hàm render toàn bộ danh sách từ mảng myPrompts
+function renderList() {
+  promptList.innerHTML = ''; // giải phóng nội dung cũ
+
+  myPrompts.forEach((prompt) => {
+    const li = document.createElement('li');
+    li.title = 'Nhấn để dùng prompt này';
+
+    // Icon trang trí + nội dung (dùng textContent cho phần chữ để an toàn)
+    const icon = document.createElement('i');
+    icon.className = 'ri-terminal-box-line';
+
+    const text = document.createElement('span');
+    text.textContent = prompt;
+
+    li.append(icon, text);
+
+    // TÍNH NĂNG ĐỘC ĐÁO: click <li> → điền vào textarea của Bài tập 1
+    li.addEventListener('click', () => {
+      promptInput.value = prompt;
+      updateCharCount();      // đồng bộ lại bộ đếm + thanh tiến trình
+      promptInput.focus();    // đưa con trỏ vào ô soạn thảo
+    });
+
+    promptList.appendChild(li);
+  });
+
+  // Cập nhật huy hiệu đếm số lượng mẫu
+  promptCountEl.textContent = myPrompts.length;
+}
+
+// Sự kiện thêm prompt mới
+addBtn.addEventListener('click', () => {
+  const value = newPromptInput.value.trim();
+
+  if (value === '') {
+    newPromptInput.focus();   // không thêm chuỗi rỗng
+    return;
+  }
+
+  myPrompts.push(value);      // thêm vào mảng dữ liệu
+  renderList();               // vẽ lại danh sách
+  newPromptInput.value = '';  // xóa trắng ô input
+});
+
+// Tiện ích: nhấn Enter trong ô input cũng thêm được prompt
+newPromptInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') addBtn.click();
+});
+
+// Render lần đầu khi trang vừa tải
+renderList();
+
+
+/* ================================================================
+   🏋️ BÀI TẬP 4: AI TAG EXTRACTOR (Async/Await + Promise giả lập)
+   - Helper tạo màu HSL tươi sáng (tránh màu tối / trùng màu chữ)
+   - Click nút: disable + đổi text → chờ 1s → xử lý chuỗi → render tag
+   ================================================================ */
+const rawTagsInput   = document.getElementById('raw-tags');
+const processTagsBtn = document.getElementById('process-tags-btn');
+const tagsContainer  = document.getElementById('tags-container');
+
+// Helper: tạo màu HSL ngẫu nhiên nhưng luôn TƯƠI SÁNG
+// - Hue: 0–360 (toàn dải màu)
+// - Saturation: 65–95% (rực rỡ)
+// - Lightness: 45–60% (đủ đậm để chữ TRẮNG nổi bật, không quá tối)
+function getRandomBrightColor() {
+  const hue        = Math.floor(Math.random() * 360);
+  const saturation = 65 + Math.floor(Math.random() * 30);
+  const lightness  = 45 + Math.floor(Math.random() * 15);
+  return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+}
+
+// Helper: Promise giả lập độ trễ xử lý (dùng với await)
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+processTagsBtn.addEventListener('click', async () => {
+  const originalHTML = processTagsBtn.innerHTML;
+
+  // 1. Khóa nút + hiển thị trạng thái đang xử lý
+  processTagsBtn.disabled = true;
+  processTagsBtn.innerHTML = '<i class="ri-loader-4-line spin"></i> Đang phân tích...';
+
+  // 2. Giả lập AI xử lý trong 1 giây
+  await delay(1000);
+
+  // 3. Xử lý chuỗi: tách theo dấu phẩy → trim khoảng trắng → lọc tag rỗng
+  const tags = rawTagsInput.value
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter((tag) => tag !== '');
+
+  // 4. Render các thẻ tag với màu nền ngẫu nhiên, chữ trắng
+  tagsContainer.innerHTML = ''; // xóa kết quả cũ (kể cả empty state)
+
+  if (tags.length === 0) {
+    // Không có tag hợp lệ → hiển thị hướng dẫn thay vì để trống
+    tagsContainer.innerHTML =
+      '<div class="empty-state"><i class="ri-error-warning-line"></i>' +
+      'Không tìm thấy từ khóa hợp lệ — hãy nhập các tag ngăn cách bằng dấu phẩy.</div>';
+  }
+
+  tags.forEach((tag, index) => {
+    const span = document.createElement('span');
+    span.classList.add('tag-item');
+    span.textContent = tag;
+    span.style.backgroundColor = getRandomBrightColor();
+    span.style.color = '#ffffff';
+    span.style.animationDelay = `${index * 60}ms`; // xuất hiện lần lượt
+    tagsContainer.appendChild(span);
+  });
+
+  // 5. Trả nút về trạng thái ban đầu
+  processTagsBtn.disabled = false;
+  processTagsBtn.innerHTML = originalHTML;
+});
+</script>
+
+</body>
+</html>
